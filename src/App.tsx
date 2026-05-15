@@ -4,6 +4,7 @@ import AddForm from './components/AddForm'
 import HabitCard from './components/HabitCard'
 import WeeklyView from './components/WeeklyView'
 import type { Habit, Completions } from './types'
+import { usePostHog } from '@posthog/react'
 
 const STORAGE_KEY = 'habittracker_react_ts'
 
@@ -29,6 +30,7 @@ function getWeekDays(): Date[] {
 }
 
 function App() {
+  const posthog = usePostHog()
   const [habits, setHabits] = useState<Habit[]>(() => {
     try { return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '{}')?.habits ?? [] }
     catch { return [] }
@@ -60,6 +62,7 @@ function App() {
   function addHabit(name: string, emoji: string): void {
     const habit: Habit = { id: Date.now().toString(), name, emoji, createdAt: todayKey() }
     setHabits(prev => [...prev, habit])
+    posthog?.capture('habit_added', { habit_name: name, habit_emoji: emoji })
   }
 
   function toggleHabit(habitId: string): void {
@@ -75,6 +78,8 @@ function App() {
   }
 
   function deleteHabit(habitId: string): void {
+    const habit = habits.find(h => h.id === habitId)
+    posthog?.capture('habit_deleted', { habit_name: habit?.name, habit_emoji: habit?.emoji })
     setHabits(prev => prev.filter(h => h.id !== habitId))
     setCompletions(prev => {
       const updated = { ...prev }

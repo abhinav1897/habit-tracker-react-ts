@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import './HabitCard.css'
 import type { Habit } from '../types'
+import { usePostHog } from '@posthog/react'
 
 const BURST_COLORS = ['#7c6af7', '#4ade80', '#f472b6', '#facc15', '#38bdf8']
 
@@ -35,16 +36,20 @@ interface HabitCardProps {
 }
 
 function HabitCard({ habit, isDone, streak, onToggle, onDelete }: HabitCardProps) {
+  const posthog = usePostHog()
   const [isBursting, setIsBursting] = useState(false)
   const [isPopping, setIsPopping] = useState(false)
 
   function handleToggle(): void {
     onToggle(habit.id)
     if (!isDone) {
+      posthog?.capture('habit_completed', { habit_name: habit.name, habit_emoji: habit.emoji, streak: streak + 1 })
       setIsBursting(true)
       setTimeout(() => setIsBursting(false), 700)
       setIsPopping(true)
       setTimeout(() => setIsPopping(false), 400)
+    } else {
+      posthog?.capture('habit_uncompleted', { habit_name: habit.name, habit_emoji: habit.emoji, streak })
     }
   }
 
